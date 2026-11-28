@@ -1,0 +1,1414 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Pointers-BOX · 中元</title>
+    <style>
+        :root {
+            --bg-body: #05050A;
+            --bg-surface: rgba(12, 12, 18, 0.75);
+            --bg-card: rgba(22, 24, 32, 0.85);
+            --glass-bg: rgba(20, 20, 28, 0.65);
+            --glass-border: rgba(255, 255, 255, 0.06);
+            --text-primary: #F0F2F8;
+            --text-secondary: #B0B8D0;
+            --text-muted: #6C6F85;
+            --accent-purple: #B77EFF;
+            --accent-orange: #FF8C42;
+            --accent-blue: #3B82F6;
+            --shadow-xl: 0 25px 45px -12px rgba(0, 0, 0, 0.6);
+            --shadow-glow: 0 8px 20px rgba(183, 126, 255, 0.2);
+            --transition-smooth: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+        body.light {
+            --bg-body: #F8FAFF;
+            --bg-surface: rgba(255, 255, 255, 0.9);
+            --bg-card: rgba(255, 255, 255, 0.98);
+            --glass-bg: rgba(255, 255, 255, 0.85);
+            --glass-border: rgba(0, 0, 0, 0.08);
+            --text-primary: #111827;
+            --text-secondary: #374151;
+            --text-muted: #6B7280;
+            --accent-purple: #7C3AED;
+            --accent-orange: #EA580C;
+            --accent-blue: #2563EB;
+            --shadow-xl: 0 25px 40px -12px rgba(0, 0, 0, 0.1);
+            --shadow-glow: 0 8px 20px rgba(124, 58, 237, 0.15);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; transition: background-color 0.2s ease, color 0.2s, border 0.2s; }
+        body { background-color: var(--bg-body); color: var(--text-primary); font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; line-height: 1.5; min-height: 100vh; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; overflow: auto; position: relative; }
+        .glass { background: var(--glass-bg); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid var(--glass-border); box-shadow: var(--shadow-xl); }
+        @keyframes pulseGlow { 0% { box-shadow: 0 0 0 0 rgba(124, 58, 237, 0.5); } 70% { box-shadow: 0 0 0 12px rgba(124, 58, 237, 0); } 100% { box-shadow: 0 0 0 0 rgba(124, 58, 237, 0); } }
+        @keyframes elasticPop { 0% { transform: scale(0.94); opacity: 0.8; } 80% { transform: scale(1.02); } 100% { transform: scale(1); opacity: 1; } }
+        @keyframes fadeSlideUp { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-pulse { animation: pulseGlow 0.8s ease-out; }
+        .animate-elastic { animation: elasticPop 0.35s cubic-bezier(0.34, 1.2, 0.64, 1); }
+
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            background: radial-gradient(circle at 30% 40%, rgba(80, 0, 0, 0.25) 0%, transparent 60%),
+                        radial-gradient(circle at 70% 80%, rgba(120, 0, 30, 0.2) 0%, transparent 50%),
+                        radial-gradient(circle at 10% 90%, rgba(40, 0, 0, 0.3) 0%, transparent 40%);
+            pointer-events: none;
+        }
+        .ghost-decor {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            overflow: hidden;
+        }
+        .ghost-decor span {
+            position: absolute;
+            font-size: 2.4rem;
+            opacity: 0.2;
+            filter: blur(1px);
+            animation: floatGhost 12s infinite alternate ease-in-out;
+            color: #8a4a6a;
+            text-shadow: 0 0 20px #ff2a4a, 0 0 40px #880022;
+        }
+        .ghost-decor span:nth-child(1) { left: 5%; top: 10%; animation-duration: 14s; font-size: 3rem; }
+        .ghost-decor span:nth-child(2) { right: 8%; top: 20%; animation-duration: 11s; animation-delay: -2s; font-size: 2rem; }
+        .ghost-decor span:nth-child(3) { left: 15%; bottom: 15%; animation-duration: 16s; animation-delay: -4s; font-size: 3.5rem; }
+        .ghost-decor span:nth-child(4) { right: 20%; bottom: 25%; animation-duration: 13s; animation-delay: -1s; font-size: 2.8rem; }
+        .ghost-decor span:nth-child(5) { left: 45%; top: 5%; animation-duration: 15s; animation-delay: -3s; font-size: 2.2rem; }
+        .ghost-decor span:nth-child(6) { right: 35%; top: 55%; animation-duration: 12s; animation-delay: -5s; font-size: 3.2rem; }
+        .ghost-decor span:nth-child(7) { left: 70%; bottom: 10%; animation-duration: 17s; animation-delay: -2.5s; font-size: 2.6rem; }
+        .ghost-decor span:nth-child(8) { left: 85%; top: 40%; animation-duration: 14s; animation-delay: -0.5s; font-size: 1.8rem; }
+
+        @keyframes floatGhost {
+            0% { transform: translate(0, 0) rotate(0deg) scale(0.8); opacity: 0.15; }
+            25% { transform: translate(30px, -40px) rotate(5deg) scale(1.1); opacity: 0.3; }
+            50% { transform: translate(-20px, 20px) rotate(-3deg) scale(0.9); opacity: 0.2; }
+            75% { transform: translate(40px, -10px) rotate(4deg) scale(1.05); opacity: 0.35; }
+            100% { transform: translate(-10px, 30px) rotate(-2deg) scale(0.85); opacity: 0.18; }
+        }
+
+        .blood-seal {
+            position: relative;
+            display: flex;
+            justify-content: center;
+            margin: 12px 24px 0;
+            padding: 8px 0;
+            font-size: 1.6rem;
+            letter-spacing: 6px;
+            color: #cc2244;
+            text-shadow: 0 0 20px #ff0033, 0 0 40px #880022;
+            font-weight: 900;
+            transform: rotate(-2deg);
+            border-top: 2px solid rgba(200, 30, 50, 0.3);
+            border-bottom: 2px solid rgba(200, 30, 50, 0.3);
+            background: linear-gradient(90deg, transparent, rgba(200, 30, 50, 0.1), transparent);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .blood-seal::before,
+        .blood-seal::after {
+            content: '⚰️';
+            position: absolute;
+            font-size: 1.2rem;
+            opacity: 0.4;
+        }
+        .blood-seal::before { left: 0; top: 50%; transform: translateY(-50%); }
+        .blood-seal::after { right: 0; top: 50%; transform: translateY(-50%) rotate(180deg); }
+
+        .res-name, .sidebar-title, .notice-title, .modal-header h3, .title-area h1 {
+            text-shadow: 0 0 10px rgba(200, 30, 50, 0.6), 0 0 30px rgba(200, 0, 0, 0.3);
+        }
+        .detail-btn {
+            border-color: rgba(200, 50, 80, 0.5);
+            color: #ff6a8a;
+            background: rgba(200, 30, 50, 0.1);
+            box-shadow: 0 0 15px rgba(200, 0, 0, 0.2);
+        }
+        .detail-btn:hover {
+            background: #aa2244;
+            color: #fff;
+            box-shadow: 0 0 30px #ff2244;
+            border-color: #ff4466;
+        }
+        .icon-btn:hover {
+            background: #aa2244 !important;
+            border-color: #ff4466 !important;
+            box-shadow: 0 0 25px #ff2244;
+        }
+        .type-tag {
+            background: #882244 !important;
+            box-shadow: 0 0 15px rgba(200, 0, 0, 0.4);
+        }
+        .sidebar-item.active {
+            background: linear-gradient(90deg, rgba(200, 30, 50, 0.3), transparent) !important;
+            border-left-color: #ff4466 !important;
+            color: #ff6a8a !important;
+        }
+        .sidebar-item:hover {
+            background: rgba(200, 30, 50, 0.15) !important;
+        }
+        .sidebar-count {
+            background: rgba(200, 30, 50, 0.3) !important;
+            color: #ff6a8a !important;
+        }
+
+        .resource-card {
+            position: relative;
+            border: 2px solid rgba(200, 30, 50, 0.25);
+            transition: all 0.3s;
+            overflow: hidden;
+        }
+        .resource-card::before {
+            content: '👻';
+            position: absolute;
+            top: 6px;
+            right: 10px;
+            font-size: 1.2rem;
+            opacity: 0.2;
+            animation: floatGhost 6s infinite alternate ease-in-out;
+            pointer-events: none;
+        }
+        .resource-card::after {
+            content: '';
+            position: absolute;
+            inset: -2px;
+            border-radius: 32px;
+            background: linear-gradient(135deg, rgba(200,30,50,0.1), transparent, rgba(200,30,50,0.1));
+            pointer-events: none;
+            z-index: -1;
+            animation: borderGlow 3s infinite alternate;
+        }
+        @keyframes borderGlow {
+            0% { opacity: 0.3; }
+            100% { opacity: 0.8; }
+        }
+        .resource-card:hover {
+            border-color: #ff4466;
+            box-shadow: 0 0 30px rgba(200, 0, 0, 0.3), inset 0 0 30px rgba(200, 0, 0, 0.05);
+            transform: translateY(-6px);
+        }
+        .resource-card .blood-drop {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            font-size: 1rem;
+            opacity: 0.15;
+            color: #cc2244;
+            animation: drip 4s infinite;
+        }
+        @keyframes drip {
+            0% { transform: translateY(0); opacity: 0.15; }
+            50% { transform: translateY(6px); opacity: 0.4; }
+            100% { transform: translateY(0); opacity: 0.15; }
+        }
+
+        .resource-modal .modal-content {
+            position: relative;
+            border: 2px solid rgba(200, 30, 50, 0.3);
+            box-shadow: 0 0 40px rgba(200, 0, 0, 0.2);
+        }
+        .resource-modal .modal-content::before {
+            content: '💀';
+            position: absolute;
+            top: -10px;
+            right: -10px;
+            font-size: 2.2rem;
+            opacity: 0.25;
+            animation: floatGhost 8s infinite alternate ease-in-out;
+            pointer-events: none;
+        }
+        .resource-modal .modal-content::after {
+            content: '🕯️';
+            position: absolute;
+            bottom: -8px;
+            left: -8px;
+            font-size: 1.8rem;
+            opacity: 0.2;
+            animation: floatGhost 10s infinite alternate-reverse ease-in-out;
+            pointer-events: none;
+        }
+        .modal-header h3 {
+            text-shadow: 0 0 20px #ff2244, 0 0 60px #880022;
+        }
+        .modal-header::after {
+            content: '⚰️ 中元 ⚰️';
+            display: block;
+            font-size: 0.7rem;
+            color: rgba(200, 30, 50, 0.4);
+            letter-spacing: 4px;
+            margin-top: -6px;
+            font-weight: 300;
+        }
+
+        .splash-bg {
+            background: 
+                radial-gradient(circle at 20% 30%, rgba(80, 0, 10, 0.9) 0%, transparent 60%),
+                radial-gradient(circle at 80% 70%, rgba(40, 0, 0, 0.8) 0%, transparent 50%),
+                radial-gradient(circle at 50% 50%, #1a0a0a 0%, #000 100%);
+        }
+        .splash-main span {
+            text-shadow: 0 0 40px #ff2244, 0 0 80px #880022;
+        }
+
+        .notice-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 8000;
+            background: rgba(5, 5, 10, 0.85);
+            backdrop-filter: blur(30px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 30px;
+        }
+        .notice-modal.show { display: flex !important; }
+        .notice-content {
+            max-width: 780px;
+            width: 100%;
+            max-height: 90vh;
+            background: var(--bg-surface);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 48px;
+            padding: 40px 44px 30px 44px;
+            box-shadow: 0 40px 80px rgba(0,0,0,0.7);
+            animation: elasticPop 0.4s ease;
+            display: flex;
+            flex-direction: column;
+        }
+        .notice-scroll {
+            flex: 1;
+            overflow-y: auto;
+            padding-right: 8px;
+            margin-bottom: 20px;
+        }
+        .notice-title {
+            font-size: 2.2rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--accent-purple), var(--accent-orange));
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            margin-bottom: 16px;
+        }
+        .notice-version {
+            font-size: 1rem;
+            color: var(--text-muted);
+            margin-bottom: 20px;
+            padding-bottom: 16px;
+            border-bottom: 1px dashed var(--glass-border);
+        }
+        .notice-body {
+            font-size: 1rem;
+            line-height: 1.7;
+            color: var(--text-secondary);
+            white-space: pre-line;
+            margin-bottom: 24px;
+        }
+        .notice-changelog {
+            background: rgba(0,0,0,0.15);
+            border-radius: 24px;
+            padding: 20px 24px;
+            border-left: 4px solid var(--accent-purple);
+        }
+        .notice-changelog .changelog-title {
+            font-weight: 700;
+            color: var(--accent-orange);
+            margin-bottom: 10px;
+        }
+        .notice-changelog .changelog-item {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            white-space: pre-line;
+        }
+        .notice-footer {
+            display: flex;
+            justify-content: flex-end;
+            padding-top: 20px;
+            border-top: 1px solid var(--glass-border);
+            flex-shrink: 0;
+            gap: 12px;
+        }
+
+        .header { position: fixed; top: 0; left: 0; width: 100%; padding: 18px 36px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; z-index: 100; background: rgba(5, 5, 10, 0.7); backdrop-filter: blur(20px); border-bottom: 1px solid var(--glass-border); }
+        body.light .header { background: rgba(255, 255, 255, 0.8); }
+        .title-area h1 { font-size: 1.9rem; font-weight: 800; background: linear-gradient(135deg, var(--accent-purple), var(--accent-orange)); background-clip: text; -webkit-background-clip: text; color: transparent; letter-spacing: -0.02em; }
+        .header-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+        .icon-btn { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 60px; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; cursor: pointer; color: var(--text-secondary); transition: all 0.25s; }
+        body.light .icon-btn { background: rgba(0, 0, 0, 0.05); border-color: rgba(0, 0, 0, 0.1); }
+        .icon-btn:hover { background: var(--accent-purple); color: white; border-color: var(--accent-purple); transform: translateY(-2px); box-shadow: var(--shadow-glow); }
+        .detail-link { background: rgba(255, 140, 66, 0.12); border-radius: 60px; padding: 12px 28px; font-weight: 600; color: var(--accent-orange); text-decoration: none; display: flex; align-items: center; gap: 8px; border: 1px solid rgba(255, 140, 66, 0.3); backdrop-filter: blur(4px); }
+        body.light .detail-link { background: rgba(234, 88, 12, 0.1); }
+        .detail-link:hover { background: rgba(255, 140, 66, 0.25); transform: translateY(-2px); box-shadow: 0 6px 14px rgba(255, 140, 66, 0.2); }
+
+        .main-container { max-width: 1440px; margin: 120px auto 40px; padding: 0 32px; display: flex; gap: 32px; position: relative; z-index: 1; }
+        .sidebar { width: 300px; flex-shrink: 0; position: sticky; top: 110px; height: calc(100vh - 140px); overflow-y: auto; border-radius: 32px; background: var(--bg-surface); backdrop-filter: blur(20px); border: 1px solid var(--glass-border); padding: 20px 0; box-shadow: var(--shadow-xl); }
+        .sidebar-title { font-size: 1.4rem; font-weight: 700; padding: 0 24px 20px; border-bottom: 2px solid var(--accent-purple); display: flex; align-items: center; gap: 12px; }
+        .sidebar-item { padding: 12px 24px; margin: 4px 16px; border-radius: 60px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; transition: all 0.2s; color: var(--text-secondary); font-weight: 500; }
+        .sidebar-item:hover { background: rgba(124, 58, 237, 0.12); transform: translateX(6px); }
+        .sidebar-item.active { background: linear-gradient(90deg, rgba(124, 58, 237, 0.2), transparent); color: var(--accent-purple); border-left: 3px solid var(--accent-purple); font-weight: 600; }
+        .sidebar-count { background: rgba(124, 58, 237, 0.2); border-radius: 40px; padding: 2px 12px; font-size: 0.7rem; font-weight: 600; color: var(--accent-purple); }
+        body.light .sidebar-count { background: rgba(124, 58, 237, 0.15); }
+
+        .resources-section { flex: 1; background: var(--bg-surface); backdrop-filter: blur(20px); border-radius: 36px; padding: 32px; border: 1px solid var(--glass-border); box-shadow: var(--shadow-xl); }
+        .toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 20px; margin-bottom: 32px; padding-bottom: 20px; border-bottom: 1px solid var(--glass-border); }
+        .sort-select { background: var(--bg-surface); border: 1px solid var(--glass-border); border-radius: 60px; padding: 10px 24px; color: var(--text-primary); font-size: 0.9rem; font-weight: 500; cursor: pointer; backdrop-filter: blur(4px); min-width: 150px; font-family: inherit; appearance: none; background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>'); background-repeat: no-repeat; background-position: right 16px center; background-size: 14px; }
+        .resource-stats { color: var(--text-muted); background: rgba(0,0,0,0.1); padding: 6px 18px; border-radius: 60px; font-size: 0.85rem; }
+        body.light .resource-stats { background: rgba(0, 0, 0, 0.04); }
+
+        .resources-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 28px; animation: fadeSlideUp 0.5s cubic-bezier(0.2, 0.9, 0.4, 1.1); }
+        .resources-grid.list-mode { display: flex; flex-direction: column; gap: 14px; }
+        .resources-grid.list-mode .resource-card { display: flex; flex-wrap: wrap; align-items: flex-start; padding: 16px 24px; border-radius: 20px; gap: 6px 20px; background: var(--bg-card); border: 1px solid var(--glass-border); transition: all 0.2s; }
+        .resources-grid.list-mode .resource-card:hover { border-color: var(--accent-purple); transform: translateX(6px); }
+        .resources-grid.list-mode .card-header { display: flex; align-items: center; gap: 12px; margin: 0; flex: 1 1 auto; flex-wrap: wrap; }
+        .resources-grid.list-mode .res-name { font-size: 1.1rem; white-space: nowrap; }
+        .resources-grid.list-mode .type-tag { font-size: 0.65rem; padding: 3px 12px; }
+        .resources-grid.list-mode .res-updated { margin: 0; font-size: 0.7rem; color: var(--text-muted); display: flex; align-items: center; gap: 6px; }
+        .resources-grid.list-mode .list-description { width: 100%; font-size: 0.85rem; color: var(--text-secondary); margin: 2px 0 6px 0; }
+        .resources-grid.list-mode .detail-btn { padding: 6px 16px; font-size: 0.75rem; background: transparent; border: 1px solid var(--accent-purple); color: var(--accent-purple); }
+        .resources-grid.list-mode .detail-btn:hover { background: var(--accent-purple); color: white; }
+        .resources-grid.list-mode .list-expand-area { width: 100%; overflow: hidden; max-height: 0; opacity: 0; transition: max-height 0.45s cubic-bezier(0.25, 0.46, 0.45, 0.94), opacity 0.35s ease, padding 0.3s ease; padding: 0 8px; border-top: none; }
+        .resources-grid.list-mode .list-expand-area.open { max-height: 1200px; opacity: 1; padding: 12px 8px 4px 8px; border-top: 1px dashed var(--glass-border); }
+        .resources-grid.list-mode .share-item-detail { background: rgba(0,0,0,0.04); border-radius: 16px; padding: 14px 16px; margin-bottom: 10px; border: 1px solid var(--glass-border); display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+        .resources-grid.list-mode .share-item-detail .share-link-url { flex: 1 1 200px; min-width: 140px; font-size: 0.75rem; word-break: break-all; background: rgba(0,0,0,0.04); padding: 6px 14px; border-radius: 20px; }
+        .resources-grid.list-mode .share-item-detail .btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
+        .resources-grid.list-mode .small-btn { padding: 4px 14px; font-size: 0.7rem; }
+        .resources-grid.list-mode .list-toggle-btn { background: transparent; border: none; color: var(--text-secondary); cursor: pointer; font-size: 1.2rem; transition: transform 0.3s ease, color 0.2s; padding: 0 6px; margin-left: auto; }
+        .resources-grid.list-mode .list-toggle-btn:hover { color: var(--accent-purple); }
+
+        .resource-card { background: var(--bg-card); border-radius: 32px; padding: 24px; border: 1px solid var(--glass-border); transition: all 0.3s var(--transition-smooth); backdrop-filter: blur(8px); }
+        .resource-card:hover { transform: translateY(-6px); border-color: var(--accent-purple); box-shadow: var(--shadow-xl); }
+        .card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; }
+        .res-name { font-size: 1.45rem; font-weight: 700; letter-spacing: -0.3px; background: linear-gradient(145deg, var(--text-primary), var(--accent-purple)); background-clip: text; -webkit-background-clip: text; color: transparent; }
+        .type-tag { background: var(--accent-blue); padding: 5px 14px; border-radius: 60px; font-size: 0.7rem; font-weight: 600; color: white; box-shadow: 0 2px 6px rgba(37, 99, 235, 0.3); }
+        .res-updated { font-size: 0.75rem; color: var(--text-muted); margin: 12px 0 20px; display: flex; align-items: center; gap: 8px; }
+        .detail-btn { background: rgba(124, 58, 237, 0.12); border: 1px solid rgba(124, 58, 237, 0.35); border-radius: 60px; padding: 10px 20px; font-size: 0.85rem; font-weight: 600; color: var(--accent-purple); cursor: pointer; display: inline-flex; align-items: center; gap: 10px; transition: all 0.25s; }
+        .detail-btn:hover { background: var(--accent-purple); color: white; transform: scale(0.96); box-shadow: 0 5px 12px rgba(124, 58, 237, 0.4); }
+
+        .resource-modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.75); backdrop-filter: blur(28px); z-index: 2000; display: none; align-items: center; justify-content: center; padding: 24px; }
+        .modal-content { max-width: 760px; width: 100%; background: var(--bg-surface); backdrop-filter: blur(20px); border-radius: 48px; padding: 36px; border: 1px solid var(--glass-border); box-shadow: 0 40px 70px rgba(0,0,0,0.4); animation: elasticPop 0.35s ease; }
+        body.light .modal-content { background: rgba(255, 255, 255, 0.98); }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+        .modal-header h3 { font-size: 1.8rem; font-weight: 700; background: linear-gradient(135deg, var(--accent-purple), var(--accent-orange)); background-clip: text; -webkit-background-clip: text; color: transparent; }
+        .detail-field { margin-bottom: 22px; }
+        .detail-field strong { color: var(--accent-orange); display: inline-block; width: 100px; font-weight: 600; }
+        .share-item-detail { background: rgba(0,0,0,0.08); border-radius: 28px; padding: 16px; margin-bottom: 16px; border: 1px solid var(--glass-border); }
+        body.light .share-item-detail { background: rgba(0, 0, 0, 0.03); }
+        .share-link-url { word-break: break-all; font-size: 0.8rem; font-family: monospace; margin: 10px 0; background: rgba(0,0,0,0.05); padding: 8px 14px; border-radius: 24px; }
+        .btn-group { display: flex; gap: 12px; justify-content: flex-end; margin-top: 8px; flex-wrap: wrap; }
+        .small-btn { background: rgba(59,130,246,0.15); border: none; padding: 7px 18px; border-radius: 40px; font-size: 0.75rem; font-weight: 500; cursor: pointer; color: var(--text-secondary); transition: 0.2s; }
+        .small-btn:hover { background: var(--accent-blue); color: white; transform: translateY(-2px); }
+        .modal-footer { display: flex; justify-content: flex-end; margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--glass-border); }
+        .close-modal-btn { background: #EF4444; border: none; border-radius: 60px; padding: 10px 32px; color: white; font-weight: 600; cursor: pointer; transition: 0.2s; }
+        .close-modal-btn:hover { background: #DC2626; transform: translateY(-2px); }
+
+        .detail-two-column { display: grid; grid-template-columns: 1fr 1.2fr; gap: 30px; }
+        .version-scroll { max-height: 260px; overflow-y: auto; padding-right: 8px; }
+        .version-item { margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px dashed var(--glass-border); }
+        .version-badge { background: linear-gradient(135deg, var(--accent-purple), var(--accent-orange)); padding: 5px 18px; border-radius: 60px; display: inline-block; font-weight: bold; color: white; }
+
+        .footer { text-align: center; padding: 30px; color: var(--text-muted); border-top: 1px solid var(--glass-border); margin-top: 30px; }
+
+        .product-info-card { background: transparent; padding: 0; border: none; display: flex; flex-direction: column; gap: 12px; }
+        .product-info-card .info-item { display: flex; align-items: baseline; justify-content: space-between; padding: 8px 0 10px 0; border-bottom: 1px dashed rgba(255,255,255,0.08); }
+        .product-info-card .info-item:last-child { border-bottom: none; padding-bottom: 0; }
+        .product-info-card .info-label { font-size: 0.8rem; font-weight: 500; color: var(--text-muted); letter-spacing: 0.5px; text-transform: uppercase; flex-shrink: 0; margin-right: 16px; }
+        .product-info-card .info-value { font-size: 0.95rem; font-weight: 500; color: var(--text-primary); text-align: right; word-break: break-word; }
+        .product-info-card .info-value a { color: var(--accent-purple); text-decoration: none; border-bottom: 1px dotted var(--accent-purple); transition: 0.2s; }
+        .product-info-card .info-value a:hover { color: var(--accent-orange); border-color: var(--accent-orange); }
+        .product-info-card .brand-tag { background: linear-gradient(135deg, var(--accent-purple), var(--accent-orange)); padding: 2px 12px; border-radius: 60px; font-size: 0.7rem; font-weight: 700; color: white; display: inline-block; margin-left: 4px; }
+
+        @media (max-width: 600px) {
+            .product-info-card .info-item { flex-wrap: wrap; justify-content: flex-start; gap: 2px; }
+            .product-info-card .info-value { text-align: left; width: 100%; }
+            .splash-main { font-size: 3rem; }
+            .splash-sub { font-size: 1.2rem; }
+            .blood-seal { font-size: 1.2rem; letter-spacing: 4px; }
+            .ghost-decor span { font-size: 1.6rem !important; }
+            .resource-card::before { font-size: 1rem; }
+        }
+        @media (max-width: 900px) {
+            .main-container { flex-direction: column; }
+            .sidebar { width: 100%; position: static; height: auto; margin-bottom: 20px; }
+            .detail-two-column { grid-template-columns: 1fr; }
+            .header { padding: 12px 20px; }
+            .resources-grid.list-mode .resource-card { flex-direction: column; align-items: stretch; }
+            .resources-grid.list-mode .card-header { flex-wrap: wrap; }
+            .resources-grid.list-mode .res-name { white-space: normal; }
+            .resources-grid.list-mode .share-item-detail { flex-direction: column; align-items: stretch; }
+            .resources-grid.list-mode .share-item-detail .share-link-url { flex: 1 1 auto; }
+            .notice-content { padding: 30px 20px 20px 20px; }
+            .notice-title { font-size: 1.6rem; }
+            .splash-main { font-size: 3.5rem; }
+            .blood-seal { font-size: 1.4rem; letter-spacing: 4px; }
+        }
+
+        #splash {
+            position: fixed;
+            inset: 0;
+            z-index: 10000;
+            background: #0a0a0f;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            overflow: hidden;
+            transition: opacity 0.8s ease;
+        }
+        #splash.fade-out {
+            opacity: 0;
+            pointer-events: none;
+        }
+        .splash-bg {
+            position: absolute;
+            inset: 0;
+            background:
+                radial-gradient(circle at 20% 30%, rgba(80,0,10,0.9) 0%, transparent 60%),
+                radial-gradient(circle at 80% 70%, rgba(40,0,0,0.8) 0%, transparent 50%),
+                radial-gradient(circle at 50% 50%, #1a0a0a 0%, #000 100%);
+            filter: blur(8px);
+            animation: inkBg 2s ease-out forwards;
+        }
+        @keyframes inkBg {
+            0% { transform: scale(0.9); opacity: 0.5; filter: blur(20px); }
+            100% { transform: scale(1); opacity: 1; filter: blur(8px); }
+        }
+        .splash-text {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 0.2em;
+        }
+        .splash-sub {
+            font-size: 1.6rem;
+            font-weight: 300;
+            letter-spacing: 6px;
+            color: rgba(255,200,200,0.7);
+            text-shadow: 0 0 30px rgba(200,0,50,0.6);
+            opacity: 0;
+            animation: subFade 1s ease-out 0.2s forwards;
+        }
+        @keyframes subFade {
+            0% { opacity: 0; transform: translateY(-10px); filter: blur(4px); }
+            100% { opacity: 1; transform: translateY(0); filter: blur(0); }
+        }
+        .splash-main {
+            display: flex;
+            gap: 0.15em;
+            font-size: 5rem;
+            font-weight: 900;
+            color: #e0e0e8;
+            text-shadow: 0 0 40px #ff2244, 0 0 80px #880022;
+            letter-spacing: 0.1em;
+        }
+        .splash-main span {
+            display: inline-block;
+            opacity: 0;
+            filter: blur(12px);
+            transform: scale(0.6);
+            animation: charReveal 0.6s cubic-bezier(0.34, 1.2, 0.64, 1) forwards;
+            text-shadow: 0 0 30px rgba(0,0,0,0.6);
+        }
+        .splash-main span:nth-child(1) { animation-delay: 0.1s; }
+        .splash-main span:nth-child(2) { animation-delay: 0.35s; }
+        .splash-main span:nth-child(3) { animation-delay: 0.6s; }
+        .splash-main span:nth-child(4) { animation-delay: 0.85s; }
+
+        @keyframes charReveal {
+            0% { opacity: 0; filter: blur(12px); transform: scale(0.6) rotate(-2deg); }
+            50% { opacity: 0.9; filter: blur(4px); transform: scale(1.05) rotate(1deg); }
+            100% { opacity: 1; filter: blur(0); transform: scale(1) rotate(0); }
+        }
+
+        .splash-drops {
+            position: absolute;
+            inset: 0;
+            z-index: 1;
+            pointer-events: none;
+            overflow: hidden;
+        }
+        .splash-drops span {
+            position: absolute;
+            border-radius: 50%;
+            background: rgba(200,0,50,0.3);
+            filter: blur(6px);
+            animation: dropFall 1.8s ease-out forwards;
+        }
+        @keyframes dropFall {
+            0% { transform: translateY(0) scale(0.2); opacity: 0.6; }
+            100% { transform: translateY(120px) scale(1.2); opacity: 0; }
+        }
+        .splash-drops span:nth-child(1) { left: 15%; top: 20%; width: 40px; height: 40px; animation-delay: 0.2s; }
+        .splash-drops span:nth-child(2) { right: 20%; top: 30%; width: 60px; height: 60px; animation-delay: 0.5s; }
+        .splash-drops span:nth-child(3) { left: 30%; bottom: 25%; width: 30px; height: 30px; animation-delay: 0.8s; }
+        .splash-drops span:nth-child(4) { right: 25%; bottom: 20%; width: 50px; height: 50px; animation-delay: 1.1s; }
+    </style>
+</head>
+<body>
+
+    <div class="ghost-decor">
+        <span>👻</span>
+        <span>💀</span>
+        <span>🔥</span>
+        <span>👻</span>
+        <span>🕯️</span>
+        <span>💀</span>
+        <span>🔥</span>
+        <span>👻</span>
+    </div>
+
+    <div id="splash">
+        <div class="splash-bg"></div>
+        <div class="splash-drops">
+            <span></span><span></span><span></span><span></span>
+        </div>
+        <div class="splash-text">
+            <div class="splash-sub">欢迎来到 Pointers-BOX</div>
+            <div class="splash-main">
+                <span>万</span><span>鬼</span><span>同</span><span>行</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 公告模态框 -->
+    <div class="notice-modal" id="noticeModal">
+        <div class="notice-content">
+            <div class="notice-scroll">
+                <div class="notice-title" id="noticeTitle">◆ Pointers-BOX 全站公告</div>
+                <div class="notice-version" id="noticeVersion"></div>
+                <div class="notice-body" id="noticeBody"></div>
+                <div class="notice-changelog">
+                    <div class="changelog-title" id="changelogTitle">📋 客户端版本更新日志</div>
+                    <div class="changelog-item" id="noticeChangelog"></div>
+                </div>
+            </div>
+            <div class="notice-footer">
+                <button class="close-modal-btn" id="closeNoticeBtn">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 更新检查模态框 -->
+    <div class="notice-modal" id="updateModal">
+        <div class="notice-content">
+            <div class="notice-title" id="updateTitle">检查更新</div>
+            <div class="notice-scroll" style="margin-bottom:20px;">
+                <div id="updateBody" style="color:var(--text-secondary); line-height:1.7;"></div>
+            </div>
+            <div class="notice-footer">
+                <button class="close-modal-btn" id="closeUpdateModalBtn">关闭</button>
+                <button id="updateDownloadBtn" style="background:var(--accent-orange); border:none; border-radius:60px; padding:10px 32px; color:white; font-weight:600; cursor:pointer; display:none;">前往下载</button>
+            </div>
+        </div>
+    </div>
+
+    <header class="header glass">
+        <div class="title-area"><h1 id="mainTitle">◆ Pointers-BOX</h1></div>
+        <div class="header-actions">
+            <button class="icon-btn" id="themeToggleBtn">🌙</button>
+            <button class="icon-btn" id="langToggleBtn">EN</button>
+            <button class="icon-btn" id="noticeToggleBtn">📢</button>
+            <button class="icon-btn" id="searchBtn">🔍</button>
+            <!-- 新增：检查更新按钮 -->
+            <button class="icon-btn" id="checkUpdateBtn" title="检查更新">🔄</button>
+            <a href="#" class="detail-link" id="detailLink">应用详情 ➜</a>
+        </div>
+    </header>
+
+    <main class="main-container">
+        <aside class="sidebar glass">
+            <div class="blood-seal">⚰️ 中元 · 鬼门 ⚰️</div>
+            <div class="sidebar-title" id="sidebarTitle">◈ 资源分类</div>
+            <div id="sidebarList"></div>
+        </aside>
+        <section class="resources-section glass">
+            <div class="toolbar">
+                <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+                    <select id="sortSelect" class="sort-select">
+                        <option value="date_desc">📅 最新更新</option>
+                        <option value="date_asc">📅 最早更新</option>
+                        <option value="name_asc">🔤 名称 A-Z</option>
+                        <option value="name_desc">🔤 名称 Z-A</option>
+                    </select>
+                    <button class="icon-btn" id="listModeToggle" style="width:44px;height:44px;font-size:1.1rem;" title="切换列表/宫格模式">☰</button>
+                </div>
+                <div class="resource-stats" id="statsInfo"></div>
+            </div>
+            <div id="resourcesContainer" class="resources-grid"></div>
+        </section>
+    </main>
+
+    <!-- 搜索模态框 -->
+    <div class="resource-modal" id="searchModal">
+        <div class="modal-content">
+            <div class="modal-header"><h3 id="searchTitle">🔍 搜索资源</h3></div>
+            <div style="position:relative; margin-bottom: 28px;">
+                <span style="position:absolute; left:18px; top:18px; opacity:0.6;">🔍</span>
+                <input type="text" id="searchInput" placeholder="名称、介绍或分类..." style="width:100%; padding:16px 20px 16px 48px; border-radius:80px; background:rgba(0,0,0,0.05); border:1px solid var(--glass-border); color:var(--text-primary); font-size:1rem; transition:border 0.3s, box-shadow 0.3s;">
+                <button id="searchSubmitBtn" style="position:absolute; right:8px; top:8px; background:var(--accent-purple); border:none; border-radius:60px; padding:8px 24px; color:white; font-weight:600; cursor:pointer;">检索</button>
+            </div>
+            <div id="searchResultsArea" style="max-height: 55vh; overflow-y: auto;"></div>
+            <div class="modal-footer">
+                <button class="close-modal-btn" id="closeSearchModalBtn">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 资源详情模态框 -->
+    <div class="resource-modal" id="resourceDetailModal">
+        <div class="modal-content">
+            <div class="modal-header"><h3 id="modalTitle">资源详情</h3></div>
+            <div id="modalBody"></div>
+            <div class="modal-footer">
+                <button class="close-modal-btn" id="closeDetailModalBtn">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 应用详情模态框 -->
+    <div class="resource-modal" id="appDetailModal">
+        <div class="modal-content">
+            <div class="modal-header"><h3 id="appDetailTitle">📋 应用详情</h3></div>
+            <div class="detail-two-column">
+                <div>
+                    <div style="font-weight:700; font-size:1.2rem; margin-bottom:16px;" id="productInfoTitle">◈ 产品信息</div>
+                    <div class="product-info-card">
+                        <div class="info-item"><span class="info-label" id="labelDev">开发者</span><span class="info-value">Pointers</span></div>
+                        <div class="info-item"><span class="info-label" id="labelMain">官网</span><span class="info-value"><a href="https://www.pointers-box.cc.cd" target="_blank">https://www.pointers-box.cc.cd</a></span></div>
+                        <div class="info-item"><span class="info-label" id="labelBackup">GitHub</span><span class="info-value"><a href="https://github.com/PointersMZX/Pointers-BOX" target="_blank">github.com/PointersMZX/Pointers-BOX</a></span></div>
+                        <div class="info-item"><span class="info-label" id="labelBeta">网盘</span><span class="info-value"><a href="https://share.feijipan.com/s/2qzZO6qy" target="_blank">share.feijipan.com/s/2qzZO6qy</a></span></div>
+                    </div>
+                </div>
+                <div>
+                    <div style="font-weight:700; font-size:1.2rem; margin-bottom:8px;" id="versionLogTitle">◈ 客户端版本更新日志</div>
+                    <div id="versionLogArea" class="version-scroll"></div>
+                    <div style="margin-top: 16px;"><span id="currentVersionBadge" class="version-badge">当前版本</span></div>
+                </div>
+            </div>
+            <div style="display:flex; justify-content:space-between; margin-top: 32px; flex-wrap:wrap; gap:12px;">
+                <button id="manualBtn" style="background:transparent; border:1px solid var(--accent-orange); border-radius:60px; padding:10px 28px; color:var(--accent-orange); font-weight:500; cursor:pointer;">📥 网盘下载</button>
+                <button id="closeAppDetail" class="close-modal-btn" style="background:#EF4444;">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <footer class="footer"><p id="footerText">© 2026 Pointers. All Rights Reserved.</p></footer>
+
+    <script>
+        // ════════════════════════════════════════════════════════════
+        // 数据层：MCX 加密容器解码器（与 src/shared/mcx.ts、publish/share.html 同算法同密钥）
+        // 资源数据不再内嵌：运行时从 api 子域拉取 resources.mcx 解密渲染
+        // ════════════════════════════════════════════════════════════
+        var MCX = (function () {
+            var KEY_A = [0x5d,0x97,0xfc,0x2e,0xe7,0xfe,0x17,0x40,0xba,0xf2,0x03,0x0c,0x8a,0x60,0x44,0x63,
+                         0x54,0xa9,0x9f,0x51,0x11,0xf6,0x8c,0xe7,0x38,0xec,0x9e,0x72,0x2b,0x54,0x3e,0x0d]
+            var KEY_B = [0x16,0x25,0x5d,0xa7,0xe1,0x61,0xcf,0x01,0x21,0x1b,0x2b,0xcb,0x71,0x36,0x63,0xec,
+                         0x52,0x01,0x34,0x3b,0x9b,0x79,0xac,0x31,0x07,0x69,0xf6,0xb6,0x3e,0xdb,0x18,0x31]
+            var MAGIC = [0x4d, 0x43, 0x58]
+            var VER = 1
+            var SALT = 16
+            function keyBytes() { return KEY_A.map(function (b, i) { return b ^ KEY_B[i] }) }
+            function fnv1a(bytes) {
+                var h = 0x811c9dc5
+                for (var i = 0; i < bytes.length; i++) { h ^= bytes[i]; h = Math.imul(h, 0x01000193) }
+                return h >>> 0
+            }
+            function keystream(seed, len) {
+                var a = seed >>> 0
+                var out = []
+                for (var i = 0; i < len; i += 4) {
+                    a = (a + 0x6d2b79f5) | 0
+                    var t = Math.imul(a ^ (a >>> 15), 1 | a)
+                    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+                    var w = (t ^ (t >>> 14)) >>> 0
+                    out[i] = (w >>> 24) & 0xff
+                    if (i + 1 < len) out[i + 1] = (w >>> 16) & 0xff
+                    if (i + 2 < len) out[i + 2] = (w >>> 8) & 0xff
+                    if (i + 3 < len) out[i + 3] = w & 0xff
+                }
+                return out
+            }
+            function b64(text) {
+                var clean = text.replace(/[^A-Za-z0-9+/=]/g, '')
+                if (clean.length === 0 || clean.length % 4 !== 0) return null
+                try { return atob(clean) } catch (e) { return null }
+            }
+            return {
+                open: function (text) {
+                    if (typeof text !== 'string') return text
+                    var bin = b64(text)
+                    if (!bin || bin.length < MAGIC.length + 1 + SALT + 1) return text
+                    var bytes = []
+                    for (var i = 0; i < bin.length; i++) bytes.push(bin.charCodeAt(i))
+                    for (var m = 0; m < MAGIC.length; m++) if (bytes[m] !== MAGIC[m]) return text
+                    if (bytes[MAGIC.length] !== VER) return text
+                    var salt = bytes.slice(MAGIC.length + 1, MAGIC.length + 1 + SALT)
+                    var ct = bytes.slice(MAGIC.length + 1 + SALT)
+                    var ks = keystream(fnv1a(keyBytes().concat(salt)), ct.length)
+                    var pt = new Array(ct.length)
+                    for (var j = 0; j < ct.length; j++) pt[j] = ct[j] ^ ks[j]
+                    try { return decodeURIComponent(escape(String.fromCharCode.apply(null, pt))) } catch (e) { return text }
+                }
+            }
+        })()
+
+        // ── 资源数据（运行时拉取：api 子域 resources.mcx；跨域被拦时回落同目录相对路径） ──
+        const RESOURCES_API = 'https://api.pointers-box.cc.cd/box/resources.mcx';
+        let RESOURCES = [];
+        let CATEGORIES = ['全部'];
+
+        function normalizeResource(r) {
+            const shares = (Array.isArray(r.shares) && r.shares.length)
+                ? r.shares.map(s => ({ fileName: s.name || '分享项', link: s.url }))
+                : (Array.isArray(r.links)
+                    ? r.links.map((u, i) => ({ fileName: '分享项 ' + (i + 1), link: u }))
+                    : []);
+            return {
+                id: String(r.id),
+                name: r.name || '',
+                description: r.introduction || '',
+                category: r.category || '',
+                typeLabel: r.category || '',
+                releaseDate: r.release_date || '',
+                lastModified: r.last_modified || '',
+                updatedDate: r.last_modified || r.release_date || '',
+                shares: shares
+            };
+        }
+
+        function fetchMuxedText(url) {
+            return fetch(url, { cache: 'no-cache' })
+                .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); });
+        }
+
+        async function loadResources() {
+            let raw;
+            try {
+                raw = await fetchMuxedText(RESOURCES_API);
+            } catch (e) {
+                // 页面与 api 子域跨域且服务器未开 CORS：回落同目录相对路径（页面部署在 api 子域时生效）
+                raw = await fetchMuxedText('resources.mcx');
+            }
+            const parsed = JSON.parse(MCX.open(raw));
+            const list = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.resources) ? parsed.resources : []);
+            RESOURCES = list.map(normalizeResource).filter(r => r && r.name);
+            const cats = [];
+            RESOURCES.forEach(r => { if (r.category && cats.indexOf(r.category) === -1) cats.push(r.category); });
+            CATEGORIES = ['全部'].concat(cats);
+            return RESOURCES;
+        }
+
+        // 版本日志（同 resources.mcx 套路：api 子域拉取解密；跨域被拦时回落同目录相对路径；失败保留兜底）
+        const VERSION_LOGS_API = 'https://api.pointers-box.cc.cd/box/boxbbgxrz.mcx';
+
+        async function loadVersionLogs() {
+            let raw;
+            try {
+                raw = await fetchMuxedText(VERSION_LOGS_API);
+            } catch (e) {
+                raw = await fetchMuxedText('boxbbgxrz.mcx');
+            }
+            const parsed = JSON.parse(MCX.open(raw));
+            const list = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.version_logs) ? parsed.version_logs : []);
+            if (!list.length) throw new Error('empty version log');
+            VERSION_LOGS = list.map(l => ({ version: l.version, date: '', content: l.log }));
+            updateAppDetail();
+            populateNotice();
+        }
+
+        function renderLoading() {
+            const c = document.getElementById("resourcesContainer");
+            c.classList.remove('list-mode');
+            c.innerHTML = `<div style="text-align:center; padding:60px;"><div style="font-size:2.4rem;">⏳</div><p style="color:var(--text-muted); margin-top:14px;">${currentLang === 'zh' ? '资源数据加载中…' : 'Loading resources…'}</p></div>`;
+            document.getElementById("statsInfo").innerText = '';
+        }
+
+        function renderLoadError() {
+            const c = document.getElementById("resourcesContainer");
+            c.classList.remove('list-mode');
+            c.innerHTML = `<div style="text-align:center; padding:60px;"><div style="font-size:2.4rem;">💀</div><p style="color:var(--text-muted); margin:14px 0;">${currentLang === 'zh' ? '资源数据加载失败，请检查网络后重试' : 'Failed to load resources. Check your network and retry.'}</p><button id="retryLoadBtn" class="detail-btn" style="border-color:rgba(200,50,80,.5); color:#ff6a8a; background:rgba(200,30,50,.1);">⚰️ ${currentLang === 'zh' ? '重试' : 'Retry'}</button></div>`;
+            document.getElementById("statsInfo").innerText = '';
+            document.getElementById("retryLoadBtn").onclick = () => {
+                renderLoading();
+                loadResources().then(() => { renderSidebar(); renderResources(); }).catch(() => renderLoadError());
+            };
+        }
+
+        // 版本日志：在线时由 loadVersionLogs() 用 api 子域 boxbbgxrz.mcx 实时数据整体替换；
+        // 拉取失败（离线/跨域被拦且无同域文件）回落此兜底——v2.6.0 现行条目 + 本页中元版历史两条
+        const FALLBACK_VERSION_LOGS = [
+            { version: "v2.6.0", date: "", content: "【芙蓉星叹】\n- 全新液态玻璃界面：内容卡折射真实背景（非简单磨砂），玻璃零染色纯光学效果，去掉底色填充与流动光晕，侧栏改为正常全高栏\n- 双主题：浅色/深色两套，旧主题自动迁移，强调色两主题通用\n- 分段控件拖动切换：玻璃滑块跟手、预览、吸附\n- 首启引导：新安装分步配置（外观→强调色→下载路径→浏览器偏好→下载历史→更新渠道）\n- 启动字标：Pointers-BOX 全称字标独占展示，主窗就绪后揭示\n- 版本日志内页：点击进内页查看完整日志\n- Linux 版、macOS 版回归，Android APK + 鸿蒙 HAP 同步出\n- 安装包体积压缩（Windows 最高档 7z，Linux 改 xz）\n- 更新系统：网盘更新、新版本弹窗、强制更新、本地用户\n- 开发者模式：两步填空激活，独立于其他设置模块\n- 设置页重做：命名选项一律下拉，用户卡片置顶点入内页，取消全部折叠，关于应用平铺" },
+            { version: "MLGC20260827", date: "2026.8.27", content: "万鬼同行" },
+            { version: "1.0.0", date: "2026.8.27", content: "版本重置\n74个资源共计81分享项\n全局搜索、双语模式、多样式排列" }
+        ];
+        let VERSION_LOGS = FALLBACK_VERSION_LOGS;
+
+        // 网页自身版本（区别于上方客户端版本日志）：当前版本展示用
+        const PAGE_VERSION = 'Nostalgic Version（网页怀旧版本）';
+
+        const CATEGORY_TRANSLATE = {
+            "全部": "All",
+            "虚拟机": "Virtual Machines",
+            "自研": "Self-Developed",
+            "Office": "Office",
+            "AI": "AI",
+            "系统": "OS",
+            "Android高级": "Android Advanced",
+            "PC高级": "PC Advanced",
+            "Android分享": "Android Share",
+            "PC分享": "PC Share"
+        };
+
+        const LANG = {
+            zh: {
+                title: "◆ Pointers-BOX",
+                sidebarTitle: "◈ 资源分类",
+                stats: (count, total) => `${count} 个资源 · 共 ${total} 分享项`,
+                sortLatest: "📅 最新更新",
+                sortOldest: "📅 最早更新",
+                sortNameAsc: "🔤 名称 A-Z",
+                sortNameDesc: "🔤 名称 Z-A",
+                detailLink: "应用详情 ➜",
+                searchTitle: "🔍 搜索资源",
+                searchPlaceholder: "名称、介绍或分类...",
+                searchBtn: "检索",
+                close: "关闭",
+                copy: "📋 复制",
+                download: "⬇ 跳转",
+                viewDetail: "查看详情",
+                resourceDetail: "资源详情",
+                appDetail: "📋 应用详情",
+                productInfo: "◈ 产品信息",
+                labelDev: "开发者",
+                labelMain: "官网",
+                labelBackup: "GitHub",
+                labelBeta: "网盘",
+                versionLog: "◈ 客户端版本更新日志",
+                currentVersion: "当前版本",
+                manual: "📥 网盘下载",
+                footer: "© 2026 Pointers. All Rights Reserved.",
+                noticeTitle: "◆ Pointers-BOX 全站公告",
+                changelogTitle: "📋 客户端版本更新日志",
+                noticeBody: `📢 公告 (2026年8月27日)\n#万鬼同行#\n\n在天愿作比翼鸟\n在地愿为连理枝\n生若不能长相守\n逝必共坟永长生\n\n本站所有资源由本站作者亲自测试，无任何风险请放心使用，祝大家资源自由，天天开心。`
+            },
+            en: {
+                title: "◆ Pointers-BOX",
+                sidebarTitle: "◈ Resource Categories",
+                stats: (count, total) => `${count} resources · ${total} items total`,
+                sortLatest: "📅 Latest",
+                sortOldest: "📅 Oldest",
+                sortNameAsc: "🔤 Name A-Z",
+                sortNameDesc: "🔤 Name Z-A",
+                detailLink: "App Details ➜",
+                searchTitle: "🔍 Search Resources",
+                searchPlaceholder: "Name, description or category...",
+                searchBtn: "Search",
+                close: "Close",
+                copy: "📋 Copy",
+                download: "⬇ Go",
+                viewDetail: "View Details",
+                resourceDetail: "Resource Details",
+                appDetail: "📋 App Details",
+                productInfo: "◈ Product Info",
+                labelDev: "Developer",
+                labelMain: "Official Site",
+                labelBackup: "GitHub",
+                labelBeta: "Netdisk",
+                versionLog: "◈ Client Version Log",
+                currentVersion: "Current Version",
+                manual: "📥 Netdisk Download",
+                footer: "© 2026 Pointers. All Rights Reserved.",
+                noticeTitle: "◆ Pointers-BOX Announcement",
+                changelogTitle: "📋 Client Changelog (Latest)",
+                noticeBody: `📢 Announcement (August 27, 2026)\n#Ghosts Together#\n\nAll resources have been personally tested and are safe to use. Enjoy your resource freedom!`
+            }
+        };
+
+        let currentLang = 'zh';
+        let currentCategory = "全部";
+        let currentSort = "date_desc";
+        let listMode = false;
+
+        function formatDate(dateStr) { return dateStr.replace(/-/g, '.'); }
+        function escapeHtml(str) { return String(str).replace(/[&<>]/g, function(m) { if (m === '&') return '&amp;'; if (m === '<') return '&lt;'; if (m === '>') return '&gt;'; return m; }); }
+        function copyToClipboard(text) { if (text) navigator.clipboard.writeText(text).catch(() => alert("手动复制")); }
+
+        function t(key, ...args) {
+            const dict = LANG[currentLang];
+            if (typeof dict[key] === 'function') return dict[key](...args);
+            return dict[key] || key;
+        }
+
+        const dateVal = r => { const ts = new Date(r.updatedDate || '').getTime(); return isNaN(ts) ? 0 : ts; };
+
+        function getFilteredSorted() {
+            let filtered = currentCategory === "全部" ? [...RESOURCES] : RESOURCES.filter(r => r.category === currentCategory);
+            if (currentSort === "date_desc") filtered.sort((a, b) => dateVal(b) - dateVal(a));
+            else if (currentSort === "date_asc") filtered.sort((a, b) => dateVal(a) - dateVal(b));
+            else if (currentSort === "name_asc") filtered.sort((a, b) => a.name.localeCompare(b.name));
+            else if (currentSort === "name_desc") filtered.sort((a, b) => b.name.localeCompare(a.name));
+            return filtered;
+        }
+
+        function renderSidebar() {
+            const container = document.getElementById("sidebarList");
+            const counts = {};
+            CATEGORIES.forEach(cat => {
+                if (cat === "全部") counts[cat] = RESOURCES.length;
+                else counts[cat] = RESOURCES.filter(r => r.category === cat).length;
+            });
+            container.innerHTML = CATEGORIES.map(cat => {
+                const displayCat = currentLang === 'zh' ? cat : (CATEGORY_TRANSLATE[cat] || cat);
+                return `
+                    <div class="sidebar-item ${currentCategory === cat ? 'active' : ''}" data-category="${cat}">
+                        <span>${displayCat}</span>
+                        <span class="sidebar-count">${counts[cat]}</span>
+                    </div>
+                `;
+            }).join('');
+            document.querySelectorAll('.sidebar-item').forEach(el => {
+                el.addEventListener('click', () => {
+                    currentCategory = el.dataset.category;
+                    renderSidebar();
+                    renderResources();
+                });
+            });
+            document.getElementById("sidebarTitle").textContent = t('sidebarTitle');
+        }
+
+        function renderResources() {
+            const container = document.getElementById("resourcesContainer");
+            const statsSpan = document.getElementById("statsInfo");
+            const list = getFilteredSorted();
+            const totalShares = RESOURCES.reduce((sum, r) => sum + r.shares.length, 0);
+            statsSpan.innerText = t('stats', list.length, totalShares);
+
+            container.classList.toggle('list-mode', listMode);
+
+            if (list.length === 0) {
+                container.innerHTML = `<div class="empty-resources" style="text-align:center; padding:60px;">📂<p>${currentLang === 'zh' ? '暂无此类资源' : 'No resources in this category'}</p></div>`;
+                return;
+            }
+
+            const copyText = t('copy');
+            const downloadText = t('download');
+            const viewDetailText = t('viewDetail');
+
+            if (listMode) {
+                container.innerHTML = list.map((res, idx) => {
+                    const typeLabelDisplay = currentLang === 'zh' ? res.typeLabel : (CATEGORY_TRANSLATE[res.typeLabel] || res.typeLabel);
+                    return `
+                        <div class="resource-card" data-id="${res.id}">
+                            <div class="card-header">
+                                <div class="res-name">${escapeHtml(res.name)}</div>
+                                <div class="type-tag">${escapeHtml(typeLabelDisplay)}</div>
+                                <button class="list-toggle-btn" data-target="expand-${idx}" title="${currentLang === 'zh' ? '展开/收起' : 'Expand/Collapse'}">▾</button>
+                            </div>
+                            <div class="res-updated">📅 ${currentLang === 'zh' ? '更新' : 'Updated'}: ${formatDate(res.updatedDate)}</div>
+                            <div class="list-description">${escapeHtml(res.description)}</div>
+                            <div class="list-expand-area" id="expand-${idx}">
+                                ${res.shares.map(share => `
+                                        <div class="share-item-detail">
+                                            <span><strong>${escapeHtml(share.fileName)}</strong></span>
+                                            <span class="share-link-url">${escapeHtml(share.link)}</span>
+                                            <div class="btn-group">
+                                                <button class="small-btn copy-single" data-link="${escapeHtml(share.link)}">${copyText}</button>
+                                                <button class="small-btn download-single" data-link="${escapeHtml(share.link)}">${downloadText}</button>
+                                            </div>
+                                        </div>
+                                    `).join('')}
+                            </div>
+                            <span class="blood-drop">🩸</span>
+                        </div>
+                    `;
+                }).join('');
+
+                document.querySelectorAll('.list-toggle-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        const targetId = btn.dataset.target;
+                        const area = document.getElementById(targetId);
+                        if (area) {
+                            area.classList.toggle('open');
+                            btn.textContent = area.classList.contains('open') ? '▴' : '▾';
+                        }
+                    });
+                });
+                document.querySelectorAll('.copy-single').forEach(btn => {
+                    btn.addEventListener('click', (e) => { e.stopPropagation();
+                        copyToClipboard(btn.dataset.link); });
+                });
+                document.querySelectorAll('.download-single').forEach(btn => {
+                    btn.addEventListener('click', (e) => { e.stopPropagation();
+                        window.open(btn.dataset.link, '_blank'); });
+                });
+            } else {
+                container.innerHTML = list.map(res => {
+                    const typeLabelDisplay = currentLang === 'zh' ? res.typeLabel : (CATEGORY_TRANSLATE[res.typeLabel] || res.typeLabel);
+                    return `
+                        <div class="resource-card">
+                            <div class="card-header">
+                                <div class="res-name">${escapeHtml(res.name)}</div>
+                                <div class="type-tag">${escapeHtml(typeLabelDisplay)}</div>
+                            </div>
+                            <div class="res-updated">📅 ${currentLang === 'zh' ? '更新' : 'Updated'}: ${formatDate(res.updatedDate)}</div>
+                            <button class="detail-btn" data-id="${res.id}">◈ ${viewDetailText}</button>
+                            <span class="blood-drop">🩸</span>
+                        </div>
+                    `;
+                }).join('');
+                document.querySelectorAll('.detail-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const id = btn.dataset.id;
+                        const resource = RESOURCES.find(r => r.id === id);
+                        if (resource) showResourceDetail(resource);
+                    });
+                });
+            }
+        }
+
+        function showResourceDetail(resource) {
+            const modal = document.getElementById("resourceDetailModal");
+            document.getElementById("modalTitle").innerText = currentLang === 'zh' ? '资源详情' : 'Resource Details';
+            const copyText = t('copy');
+            const downloadText = t('download');
+            const sharesHtml = resource.shares.map(share => `
+                    <div class="share-item-detail">
+                        <div><strong>📦 ${escapeHtml(share.fileName)}</strong></div>
+                        <div class="share-link-url">${escapeHtml(share.link)}</div>
+                        <div class="btn-group">
+                            <button class="small-btn copy-single" data-link="${escapeHtml(share.link)}">${copyText}</button>
+                            <button class="small-btn download-single" data-link="${escapeHtml(share.link)}">${downloadText}</button>
+                        </div>
+                    </div>
+                `).join('');
+            const nameLabel = currentLang === 'zh' ? '名称' : 'Name';
+            const descLabel = currentLang === 'zh' ? '简介' : 'Description';
+            const catLabel = currentLang === 'zh' ? '分类' : 'Category';
+            const releaseLabel = currentLang === 'zh' ? '发布日期' : 'Release Date';
+            const updateLabel = currentLang === 'zh' ? '最后更新' : 'Last Updated';
+            const shareLabel = currentLang === 'zh' ? '分享项' : 'Share Items';
+            const catDisplay = currentLang === 'zh' ? resource.typeLabel : (CATEGORY_TRANSLATE[resource.typeLabel] || resource.typeLabel);
+            let fieldsHtml = '';
+            fieldsHtml += `<div class="detail-field"><strong>${nameLabel}：</strong> ${escapeHtml(resource.name)}</div>`;
+            fieldsHtml += `<div class="detail-field"><strong>${descLabel}：</strong> ${escapeHtml(resource.description)}</div>`;
+            fieldsHtml += `<div class="detail-field"><strong>${catLabel}：</strong> <span class="type-tag" style="background:var(--accent-blue);">${escapeHtml(catDisplay)}</span></div>`;
+            if (resource.releaseDate) fieldsHtml += `<div class="detail-field"><strong>${releaseLabel}：</strong> ${formatDate(resource.releaseDate)}</div>`;
+            if (resource.lastModified) fieldsHtml += `<div class="detail-field"><strong>${updateLabel}：</strong> ${formatDate(resource.lastModified)}</div>`;
+            fieldsHtml += `<div class="detail-field"><strong>${shareLabel}：</strong></div><div>${sharesHtml}</div>`;
+            document.getElementById("modalBody").innerHTML = fieldsHtml;
+            modal.style.display = "flex";
+            document.querySelectorAll('.copy-single').forEach(btn => {
+                btn.addEventListener('click', (e) => { e.stopPropagation();
+                    copyToClipboard(btn.dataset.link); });
+            });
+            document.querySelectorAll('.download-single').forEach(btn => {
+                btn.addEventListener('click', (e) => { e.stopPropagation();
+                    window.open(btn.dataset.link, '_blank'); });
+            });
+        }
+
+        function performSearch(keyword) {
+            const kw = keyword.trim().toLowerCase();
+            const resultsDiv = document.getElementById("searchResultsArea");
+            if (!kw) { resultsDiv.innerHTML = `<div style="padding:40px;text-align:center;">🔍 ${currentLang === 'zh' ? '输入关键词' : 'Enter keyword'}</div>`; return; }
+            const matched = RESOURCES.filter(r => r.name.toLowerCase().includes(kw) || r.description.toLowerCase().includes(kw) || r.category.toLowerCase().includes(kw));
+            if (!matched.length) { resultsDiv.innerHTML = `<div style="padding:40px;text-align:center;">✨ ${currentLang === 'zh' ? '未找到相关资源' : 'No resources found'}</div>`; return; }
+            const viewDetailText = t('viewDetail');
+            resultsDiv.innerHTML = matched.map(r => {
+                const typeDisplay = currentLang === 'zh' ? r.typeLabel : (CATEGORY_TRANSLATE[r.typeLabel] || r.typeLabel);
+                return `
+                    <div style="background:var(--bg-card); border-radius:28px; padding:18px; margin-bottom:14px; border-left:4px solid var(--accent-purple);">
+                        <div><strong>${escapeHtml(r.name)}</strong> <span class="type-tag" style="background:var(--accent-orange);">${escapeHtml(typeDisplay)}</span></div>
+                        <div style="font-size:0.8rem; margin:8px 0;">${escapeHtml(r.description)}</div>
+                        <button class="small-btn search-view-detail" data-id="${r.id}">${viewDetailText}</button>
+                    </div>
+                `;
+            }).join('');
+            document.querySelectorAll('.search-view-detail').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const id = btn.dataset.id;
+                    const res = RESOURCES.find(r => r.id === id);
+                    if (res) { document.getElementById("searchModal").style.display = "none";
+                        showResourceDetail(res); }
+                });
+            });
+        }
+
+        function renderVersionLogFull() {
+            const container = document.getElementById("versionLogArea");
+            if (!container) return;
+            container.innerHTML = VERSION_LOGS.map(log => `
+                    <div class="version-item">
+                        <div><span style="color:var(--accent-blue); font-weight:700;">${log.version}</span>  ${log.date ? `<span style="color:var(--text-muted);">${log.date}</span>` : ''}</div>
+                        <div style="font-size:0.8rem; margin-top:4px; white-space:pre-line;">${log.content}</div>
+                    </div>
+                `).join('');
+            const currentSpan = document.getElementById("currentVersionBadge");
+            if (currentSpan) currentSpan.innerText = PAGE_VERSION;
+        }
+
+        function populateNotice() {
+            const latest = VERSION_LOGS[0];
+            const verEl = document.getElementById('noticeVersion');
+            const bodyEl = document.getElementById('noticeBody');
+            const changelogEl = document.getElementById('noticeChangelog');
+            const titleEl = document.getElementById('noticeTitle');
+            const changelogTitleEl = document.getElementById('changelogTitle');
+
+            if (titleEl) titleEl.textContent = t('noticeTitle');
+            if (changelogTitleEl) changelogTitleEl.textContent = t('changelogTitle');
+            if (verEl) {
+                const versionLabel = currentLang === 'zh' ? '当前版本' : 'Current Version';
+                verEl.innerHTML = `📌 ${versionLabel}：<strong>${PAGE_VERSION}</strong>`;
+            }
+            if (bodyEl) bodyEl.innerHTML = t('noticeBody');
+            if (changelogEl) changelogEl.innerHTML = latest.content.replace(/\n/g, '<br>');
+        }
+
+        function updateAppDetail() {
+            document.getElementById('appDetailTitle').textContent = t('appDetail');
+            document.getElementById('productInfoTitle').textContent = t('productInfo');
+            document.getElementById('labelDev').textContent = t('labelDev');
+            document.getElementById('labelMain').textContent = t('labelMain');
+            document.getElementById('labelBackup').textContent = t('labelBackup');
+            document.getElementById('labelBeta').textContent = t('labelBeta');
+            document.getElementById('versionLogTitle').textContent = t('versionLog');
+            document.getElementById('manualBtn').innerHTML = t('manual');
+            const span = document.getElementById('currentVersionBadge');
+            if (span) span.innerText = PAGE_VERSION;
+            renderVersionLogFull();
+        }
+
+        // ========== 新增：检查更新功能 ==========
+        async function checkUpdate() {
+            const modal = document.getElementById('updateModal');
+            const body = document.getElementById('updateBody');
+            const title = document.getElementById('updateTitle');
+            const downloadBtn = document.getElementById('updateDownloadBtn');
+            
+            modal.style.display = 'flex';
+            title.textContent = currentLang === 'zh' ? '检查更新中...' : 'Checking for updates...';
+            body.innerHTML = '<span style="opacity:0.6;">⏳ 正在获取最新版本信息...</span>';
+            downloadBtn.style.display = 'none';
+
+            try {
+                const response = await fetch('https://api.github.com/repos/PointersMZX/Pointers-BOX/releases/latest', {
+                    headers: { 'Accept': 'application/vnd.github.v3+json' }
+                });
+                if (!response.ok) throw new Error('API请求失败');
+                const data = await response.json();
+                const latestVersion = data.tag_name || data.name;
+                const currentVersion = VERSION_LOGS[0].version;
+                const isUpdate = latestVersion !== currentVersion;
+                let bodyText = '';
+                if (isUpdate) {
+                    bodyText = `<p>📢 ${currentLang === 'zh' ? '发现新版本' : 'New version available'}: <strong>${latestVersion}</strong></p>`;
+                    if (data.body) {
+                        bodyText += `<div style="background:rgba(0,0,0,0.1); border-radius:16px; padding:16px; margin-top:12px; white-space:pre-line;">${data.body}</div>`;
+                    }
+                    if (data.html_url) {
+                        downloadBtn.style.display = 'inline-block';
+                        downloadBtn.onclick = () => window.open(data.html_url, '_blank');
+                    }
+                } else {
+                    bodyText = `<p>✅ ${currentLang === 'zh' ? '当前已是最新版本' : 'You are using the latest version'}</p>`;
+                    downloadBtn.style.display = 'none';
+                }
+                title.textContent = currentLang === 'zh' ? '检查更新' : 'Check for Updates';
+                body.innerHTML = bodyText;
+            } catch (error) {
+                title.textContent = currentLang === 'zh' ? '检查更新失败' : 'Update check failed';
+                body.innerHTML = `<p>❌ ${currentLang === 'zh' ? '无法获取更新信息，请稍后重试' : 'Failed to fetch update info, please try again later'}</p>`;
+                downloadBtn.style.display = 'none';
+            }
+        }
+
+        function toggleLang() {
+            currentLang = currentLang === 'zh' ? 'en' : 'zh';
+            const btn = document.getElementById('langToggleBtn');
+            btn.textContent = currentLang === 'zh' ? 'EN' : 'CN';
+            btn.classList.add('animate-elastic');
+            setTimeout(() => btn.classList.remove('animate-elastic'), 300);
+
+            document.getElementById('mainTitle').textContent = t('title');
+            document.getElementById('sidebarTitle').textContent = t('sidebarTitle');
+            document.getElementById('detailLink').innerHTML = t('detailLink');
+            document.getElementById('searchTitle').textContent = t('searchTitle');
+            document.getElementById('searchInput').placeholder = t('searchPlaceholder');
+            document.getElementById('searchSubmitBtn').textContent = t('searchBtn');
+            document.getElementById('closeSearchModalBtn').textContent = t('close');
+            document.getElementById('closeDetailModalBtn').textContent = t('close');
+            document.getElementById('closeNoticeBtn').textContent = t('close');
+            document.getElementById('closeAppDetail').textContent = t('close');
+            document.getElementById('footerText').textContent = t('footer');
+
+            const sortSelect = document.getElementById('sortSelect');
+            sortSelect.options[0].text = t('sortLatest');
+            sortSelect.options[1].text = t('sortOldest');
+            sortSelect.options[2].text = t('sortNameAsc');
+            sortSelect.options[3].text = t('sortNameDesc');
+
+            populateNotice();
+            updateAppDetail();
+            renderSidebar();
+            renderResources();
+        }
+
+        function initTheme() {
+            const btn = document.getElementById("themeToggleBtn");
+            const saved = localStorage.getItem("pointers_theme");
+            if (saved === "light") document.body.classList.add("light");
+            btn.addEventListener("click", () => {
+                document.body.classList.toggle("light");
+                const isLight = document.body.classList.contains("light");
+                localStorage.setItem("pointers_theme", isLight ? "light" : "dark");
+                btn.textContent = isLight ? '☀️' : '🌙';
+                btn.classList.add("animate-elastic");
+                setTimeout(() => btn.classList.remove("animate-elastic"), 300);
+            });
+            btn.textContent = document.body.classList.contains("light") ? '☀️' : '🌙';
+        }
+
+        function initModals() {
+            // 搜索
+            const searchModal = document.getElementById("searchModal");
+            const searchBtn = document.getElementById("searchBtn");
+            const closeSearchBtn = document.getElementById("closeSearchModalBtn");
+            const searchInput = document.getElementById("searchInput");
+            const searchSubmit = document.getElementById("searchSubmitBtn");
+            searchBtn.onclick = () => { searchModal.style.display = "flex";
+                searchInput.value = "";
+                document.getElementById("searchResultsArea").innerHTML = "";
+                searchBtn.classList.add("animate-pulse");
+                setTimeout(() => searchBtn.classList.remove("animate-pulse"), 500); };
+            closeSearchBtn.onclick = () => searchModal.style.display = "none";
+            searchSubmit.onclick = () => performSearch(searchInput.value);
+            searchInput.addEventListener("keyup", (e) => { if (e.key === "Enter") performSearch(searchInput.value); });
+            searchInput.addEventListener("focus", () => { searchInput.style.borderColor = "var(--accent-purple)";
+                searchInput.style.boxShadow = "0 0 0 4px rgba(124,58,237,0.15)"; });
+            searchInput.addEventListener("blur", () => { searchInput.style.borderColor = "var(--glass-border)";
+                searchInput.style.boxShadow = "none"; });
+            searchModal.addEventListener("click", (e) => { if (e.target === searchModal) searchModal.style.display = "none"; });
+
+            // 资源详情
+            const detailModal = document.getElementById("resourceDetailModal");
+            const closeDetailBtn = document.getElementById("closeDetailModalBtn");
+            closeDetailBtn.onclick = () => detailModal.style.display = "none";
+            detailModal.addEventListener("click", (e) => { if (e.target === detailModal) detailModal.style.display = "none"; });
+
+            // 应用详情
+            const appModal = document.getElementById("appDetailModal");
+            const detailLink = document.getElementById("detailLink");
+            const closeAppDetailBtn = document.getElementById("closeAppDetail");
+            detailLink.onclick = (e) => { e.preventDefault();
+                appModal.style.display = "flex";
+                detailLink.classList.add("animate-elastic");
+                setTimeout(() => detailLink.classList.remove("animate-elastic"), 300);
+                updateAppDetail(); };
+            closeAppDetailBtn.onclick = () => appModal.style.display = "none";
+            appModal.addEventListener("click", (e) => { if (e.target === appModal) appModal.style.display = "none"; });
+            // 网盘渠道下载入口（与客户端 updateChannels 的 netdisk 渠道同源）
+            document.getElementById("manualBtn").onclick = () => { window.open("https://share.feijipan.com/s/2qzZO6qy", "_blank"); };
+
+            // 公告
+            const noticeToggle = document.getElementById('noticeToggleBtn');
+            const noticeModal = document.getElementById('noticeModal');
+            const closeNotice = document.getElementById('closeNoticeBtn');
+            if (noticeToggle) {
+                noticeToggle.addEventListener('click', () => {
+                    noticeModal.classList.add('show');
+                    noticeModal.style.display = 'flex';
+                    noticeToggle.classList.add('animate-pulse');
+                    setTimeout(() => noticeToggle.classList.remove('animate-pulse'), 500);
+                });
+            }
+            if (closeNotice) {
+                closeNotice.addEventListener('click', () => {
+                    noticeModal.classList.remove('show');
+                    noticeModal.style.display = 'none';
+                });
+            }
+            if (noticeModal) {
+                noticeModal.addEventListener('click', (e) => {
+                    if (e.target === noticeModal) {
+                        noticeModal.classList.remove('show');
+                        noticeModal.style.display = 'none';
+                    }
+                });
+            }
+
+            // ========== 新增：更新模态框绑定 ==========
+            const updateModal = document.getElementById('updateModal');
+            const closeUpdateBtn = document.getElementById('closeUpdateModalBtn');
+            const checkUpdateBtn = document.getElementById('checkUpdateBtn');
+            if (checkUpdateBtn) {
+                checkUpdateBtn.addEventListener('click', checkUpdate);
+            }
+            if (closeUpdateBtn) {
+                closeUpdateBtn.addEventListener('click', () => {
+                    updateModal.style.display = 'none';
+                });
+            }
+            if (updateModal) {
+                updateModal.addEventListener('click', (e) => {
+                    if (e.target === updateModal) {
+                        updateModal.style.display = 'none';
+                    }
+                });
+            }
+        }
+
+        function initListMode() {
+            const toggleBtn = document.getElementById("listModeToggle");
+            toggleBtn.addEventListener("click", () => {
+                listMode = !listMode;
+                toggleBtn.textContent = listMode ? '▦' : '☰';
+                toggleBtn.classList.add("animate-elastic");
+                setTimeout(() => toggleBtn.classList.remove("animate-elastic"), 300);
+                renderResources();
+            });
+            toggleBtn.textContent = '☰';
+        }
+
+        document.addEventListener("DOMContentLoaded", function() {
+            const splash = document.getElementById('splash');
+            setTimeout(() => {
+                splash.classList.add('fade-out');
+                setTimeout(() => {
+                    splash.style.display = 'none';
+                    const noticeModal = document.getElementById('noticeModal');
+                    if (noticeModal) {
+                        noticeModal.classList.add('show');
+                        noticeModal.style.display = 'flex';
+                    }
+                }, 800);
+            }, 2000);
+
+            document.getElementById('langToggleBtn').textContent = 'EN';
+            document.getElementById('langToggleBtn').addEventListener('click', toggleLang);
+
+            populateNotice();
+            renderSidebar();
+            renderLoading();
+            loadResources()
+                .then(() => { renderSidebar(); renderResources(); })
+                .catch(() => { CATEGORIES = ['全部']; renderSidebar(); renderLoadError(); });
+            loadVersionLogs().catch(() => { /* 拉取失败保留 FALLBACK_VERSION_LOGS */ });
+            document.getElementById("sortSelect").addEventListener("change", (e) => { currentSort = e.target.value;
+                renderResources(); });
+            renderVersionLogFull();
+            initTheme();
+            initModals();
+            initListMode();
+
+            console.log('✅ Pointers-BOX · 中元怀旧版 已加载（资源数据走 api 子域 resources.mcx）');
+        });
+    </script>
+</body>
+</html>
