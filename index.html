@@ -1339,6 +1339,23 @@
             initModals();
             initListMode();
 
+            // 弹窗打开期间锁掉背景滚动（隐藏 Windows 经典滚动条沟槽，遮罩得以全幅覆盖，
+            // 修复浅色模式下弹窗右侧/底部透出白色滚动条白条的问题）
+            const lockableModals = ['resourceDetailModal', 'appDetailModal', 'searchModal', 'noticeModal'];
+            function refreshScrollLock() {
+                const anyOpen = lockableModals.some(id => {
+                    const m = document.getElementById(id);
+                    return m && getComputedStyle(m).display !== 'none';
+                });
+                document.documentElement.style.overflow = anyOpen ? 'hidden' : '';
+            }
+            const lockObserver = new MutationObserver(refreshScrollLock);
+            lockableModals.forEach(id => {
+                const m = document.getElementById(id);
+                if (m) lockObserver.observe(m, { attributes: true, attributeFilter: ['style', 'class'] });
+            });
+            refreshScrollLock();
+
             console.log('✅ Pointers-BOX · 万鬼同行怀旧版 已加载（资源数据走 api 子域 resources.mcx）');
         });
     </script>
